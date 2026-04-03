@@ -1,0 +1,22 @@
+## mini project on jenkins used nexus sonar git maven tomcat 
+node {
+    stage ("vcs") {
+        git "https://github.com/poludasuumesh/one.git"
+    }
+    stage ("build") {
+        sh 'mvn clean package'
+    }
+    stage ("cqa") {
+        withSonarQubeEnv('bob') {
+            def mavenHome = tool name: "maven", type: "maven"
+            def mavenCMD = "${mavenHome}/bin/mvn"
+            sh "${mavenCMD} sonar:sonar"
+        }
+    }
+    stage ("artifact") {
+        nexusArtifactUploader artifacts: [[artifactId: 'myweb', classifier: '', file: 'target/myweb-8.7.3.war', type: 'war']], credentialsId: '9fb807a9-6fc8-420a-8f73-778c4a8f142b', groupId: 'in.javahome', nexusUrl: '50.17.41.192:8081', nexusVersion: 'nexus3', protocol: 'http', repository: 'bob', version: '8.7.3'
+    }
+    stage ("deployment") {
+        deploy adapters: [tomcat9(alternativeDeploymentContext: '', credentialsId: '1c637c6b-71b9-4084-80dd-6d4e163e854c', path: '', url: 'http://50.17.41.192:8080')], contextPath: 'mybook', war: 'target/*.war'
+    }
+}
